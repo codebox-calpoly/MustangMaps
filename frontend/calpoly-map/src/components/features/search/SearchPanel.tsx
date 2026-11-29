@@ -25,6 +25,10 @@ import {
   useSavedPlaces,
   type SavedPlace,
 } from "../../../context/SavedPlacesContext";
+import {
+  parseBuildingName,
+  searchBuildings,
+} from "../../../lib/search/buildingSearch";
 
 type BuildingFeature = Feature<Geometry, GeoJsonProperties>;
 
@@ -118,25 +122,6 @@ export function SearchPanel({ cameraMove, cameraFitRoute, bottomSheetPosition, o
     [],
   );
 
-  const normalizeSearchText = (value: string) => value.trim().toLowerCase();
-
-  // splits buildingName (38) into buildingName and 38
-  const parseBuildingName = (rawName: string, rawRef?: string) => {
-    const normalizedName = rawName.replace(/\s+/g, " ").trim();
-    const trailingRefMatch = normalizedName.match(/\(([^()]+)\)\s*$/);
-
-    const parsedRef = trailingRefMatch?.[1]?.trim();
-    const displayName =
-      trailingRefMatch && trailingRefMatch.index !== undefined
-        ? normalizedName.slice(0, trailingRefMatch.index).trim()
-        : normalizedName;
-
-    return {
-      displayName: displayName || normalizedName,
-      buildingRef: rawRef?.trim() || parsedRef || undefined,
-    };
-  };
-
   const handleSearch = useCallback(
     (input: string) => {
       setMainSearchInput(input);
@@ -190,42 +175,11 @@ export function SearchPanel({ cameraMove, cameraFitRoute, bottomSheetPosition, o
     };
   }, []);
 
-  // Filter safely with plain string matching (no user-input RegExp).
-  const filteredData = useMemo(() => {
-    const query = normalizeSearchText(searchQuery);
-
-    const filtered = data.filter((item) => {
-      const rawName = String(item.properties?.name ?? "");
-      if (!rawName) return false;
-
-      const rawRef =
-        typeof item.properties?.ref === "string"
-          ? item.properties.ref
-          : undefined;
-
-      const { displayName, buildingRef } = parseBuildingName(rawName, rawRef);
-
-      if (query.length === 0) return true;
-
-      const normalizedDisplayName = normalizeSearchText(displayName);
-      const normalizedRawName = normalizeSearchText(rawName);
-      const normalizedRef = normalizeSearchText(buildingRef ?? "");
-
-      return (
-        normalizedDisplayName.includes(query) ||
-        normalizedRawName.includes(query) ||
-        (normalizedRef.length > 0 &&
-          (normalizedRef.includes(query) ||
-            `building ${normalizedRef}`.includes(query)))
-      );
-    });
-
-    return filtered.sort((a, b) => {
-      const nameA = String(a.properties?.name ?? "");
-      const nameB = String(b.properties?.name ?? "");
-      return nameA.localeCompare(nameB);
-    });
-  }, [data, searchQuery]);
+  // Plain string matching (no user-input RegExp); ranking lives in lib/search.
+  const filteredData = useMemo(
+    () => searchBuildings(data, searchQuery),
+    [data, searchQuery],
+  );
 
 
   const buildPlaceId = useCallback((name: string, coord: number[]) => {
