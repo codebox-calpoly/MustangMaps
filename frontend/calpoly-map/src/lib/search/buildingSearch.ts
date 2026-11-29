@@ -39,6 +39,39 @@ function leadingNumberInName(name: string): string | null {
   return match ? toBuildingNumberKey(match[1]) : null;
 }
 
+/** Extra search names, mapped to the building numbers they find. Keys are lowercase. */
+const ALIASES: Record<string, string[]> = {
+  "aglish": ["10", "22"],
+  "atl": ["7"],
+  "vg": ["112"],
+  "vgs": ["112"],
+  "vigi": ["112"],
+  "vigis": ["112"],
+  "vg": ["112"],
+  "nomo": ["100", "101", "102", "103", "104"],
+  "north mountain": ["100", "101", "102", "103", "104"],
+  "north mountain halls": ["100", "101", "102", "103", "104"],
+  "red brick": ["105", "106", "107", "108", "109", "110"],
+  "red bricks": ["105", "106", "107", "108", "109", "110"],
+  "bricks": ["105", "106", "107", "108", "109", "110"],
+  "pcv": ["171"],
+  "poly canyon": ["171"],
+  "poly canyon village": ["171"],
+  "cv": ["170"],
+  "cerro vista": ["170"],
+  "cerro": ["170"],
+  "yak": ["172"],
+  "yakitutu": ["172"],
+}
+
+const aliasesByNumber = new Map<string, string[]>();
+for (const [alias, refs] of Object.entries(ALIASES)) {
+  for (const ref of refs) {
+    const key = toBuildingNumberKey(ref);
+    if (key) aliasesByNumber.set(key, [...(aliasesByNumber.get(key) ?? []), alias]);
+  }
+}
+
 // Lower tier = better match.
 const Tier = {
   ExactNumber: 0,
@@ -77,14 +110,15 @@ function scoreBuilding(
   const name = normalizeSearchText(displayName);
   const fullName = normalizeSearchText(rawName);
   const ref = normalizeSearchText(buildingRef ?? "");
+  const names = [name, ...((numberKey && aliasesByNumber.get(numberKey)) || [])];
 
   let tier: Tier | null = null;
   // Each check runs only if the earlier, stronger ones didn't match.
   if (queryNumber && numberKey === queryNumber) tier = Tier.ExactNumber;
-  else if (name === query) tier = Tier.ExactName;
+  else if (names.includes(query)) tier = Tier.ExactName;
   else if (queryNumber && numberKey?.startsWith(queryNumber)) tier = Tier.NumberPrefix;
-  else if (name.startsWith(query)) tier = Tier.NamePrefix;
-  else if (name.split(/[\s:()/-]+/).some((word) => word.startsWith(query)))
+  else if (names.some((n) => n.startsWith(query))) tier = Tier.NamePrefix;
+  else if (names.some((n) => n.split(/[\s:()/-]+/).some((word) => word.startsWith(query))))
     tier = Tier.WordPrefix;
   else if (
     fullName.includes(query) ||

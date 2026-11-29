@@ -157,6 +157,13 @@ test("campus data: '4' returns Building 4 before Building 40", () => {
   assert.ok(refs.indexOf("4") < refs.indexOf("40"));
 });
 
+test("campus data: alias 'aglish' finds buildings 10 and 22", () => {
+  for (const q of ["aglish", "Aglish", "agli"]) {
+    const refs = searchBuildings(campus, q).map((r) => r.properties?.ref);
+    assert.deepEqual(refs.slice(0, 2).sort(), ["10", "22"], q);
+  }
+});
+
 test("campus data: name searches still work", () => {
   assert.match(String(top("shasta").name), /Shasta/);
   assert.match(String(top("engineering").name), /^Engineering/);
