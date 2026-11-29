@@ -26,6 +26,7 @@ const fixture: B[] = [
   b("48K- EHS Greenhouse"),
   b("Equine Center Pavilion (032-A)"),
   b("Kennedy Library", "35"),
+  b("Building 072 Offices"),
   b("Unnamed"),
   { properties: { ref: "99" } }, // no name -> never listed
 ];
@@ -70,6 +71,11 @@ test("number in a name only counts when the building has no ref", () => {
   assert.equal(names(searchBuildings(fixture, "48k"))[0], "48K- EHS Greenhouse");
   assert.equal(names(searchBuildings(fixture, "38"))[0], "Mathematics and Science (38)");
   assert.equal(names(searchBuildings(fixture, "32a"))[0], "Equine Center Pavilion (032-A)");
+  assert.equal(names(searchBuildings(fixture, "72"))[0], "Building 072 Offices");
+});
+
+test("repeated spaces in the query are ignored", () => {
+  assert.deepEqual(names(searchBuildings(fixture, "kennedy  library")), ["Kennedy Library"]);
 });
 
 test("partial number searches still return every building with that prefix", () => {

@@ -1,6 +1,7 @@
 import type { GeoJsonProperties } from "geojson";
 
-export const normalizeSearchText = (value: string) => value.trim().toLowerCase();
+export const normalizeSearchText = (value: string) =>
+  value.replace(/\s+/g, " ").trim().toLowerCase();
 
 /** Splits "Mathematics and Science (38)" into the display name and its number. */
 export function parseBuildingName(rawName: string, rawRef?: string) {
@@ -32,9 +33,9 @@ export function toBuildingNumberKey(value: string): string | null {
   return match ? match[1] : null;
 }
 
-/** Building number written at the start of a name, e.g. "48K- EHS Greenhouse". */
+/** Building number written at the start of a name, e.g. "48K- EHS Greenhouse" or "Building 072 Offices". */
 function leadingNumberInName(name: string): string | null {
-  const match = name.match(/^\s*(\d+[a-z]?)(?=[\s:-]|$)/i);
+  const match = name.match(/^\s*(?:building\s+|bldg\.?\s*)?(\d+[a-z]?)(?=[\s:-]|$)/i);
   return match ? toBuildingNumberKey(match[1]) : null;
 }
 

@@ -208,15 +208,6 @@ export function SearchPanel({ cameraMove, cameraFitRoute, bottomSheetPosition, o
     [],
   );
 
-  const stripBuildingNumber = useCallback((name: string): string => {
-    return name.replace(/\s*\(\d+\)\s*$/, "").trim();
-  }, []);
-
-  const extractBuildingRef = useCallback((name: string): string | undefined => {
-    const match = name.match(/\((\d+)\)\s*$/);
-    return match ? match[1] : undefined;
-  }, []);
-
   const placeFromFeature = useCallback(
     (feature: any): SavedPlace | null => {
       const geometry = feature.geometry as Geometry;
@@ -419,7 +410,7 @@ export function SearchPanel({ cameraMove, cameraFitRoute, bottomSheetPosition, o
 
   const selectedBuildingName = useMemo(() => {
     const rawName = selectedBuilding?.properties?.name;
-    if (rawName) return stripBuildingNumber(rawName);
+    if (rawName) return parseBuildingName(rawName).displayName;
     if (!selectedBuilding) return "Unknown Building";
     const ring = getRingCoordinates(selectedBuilding.geometry as Geometry);
     if (ring && ring.length > 0) {
@@ -427,10 +418,11 @@ export function SearchPanel({ cameraMove, cameraFitRoute, bottomSheetPosition, o
       return `${center[1].toFixed(4)}, ${center[0].toFixed(4)}`;
     }
     return "Unknown Building";
-  }, [selectedBuilding, getRingCoordinates, middle, stripBuildingNumber]);
-  const selectedBuildingRef =
-    (selectedBuilding?.properties?.ref as string | undefined) ??
-    extractBuildingRef(selectedBuilding?.properties?.name ?? "");
+  }, [selectedBuilding, getRingCoordinates, middle]);
+  const selectedBuildingRef = parseBuildingName(
+    String(selectedBuilding?.properties?.name ?? ""),
+    typeof selectedBuilding?.properties?.ref === "string" ? selectedBuilding.properties.ref : undefined,
+  ).buildingRef;
   const rawBuildingType = selectedBuilding?.properties?.["university-function"] ??
     selectedBuilding?.properties?.amenity ??
     selectedBuilding?.properties?.building;
