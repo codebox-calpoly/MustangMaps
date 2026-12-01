@@ -5,7 +5,7 @@ import React, {
   useState,
   useRef,
 } from "react";
-import { Dimensions, Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
+import { Dimensions, Keyboard, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { TouchableOpacity } from "react-native-gesture-handler";
 import { Asset } from "expo-asset";
 import * as FileSystem from "expo-file-system/legacy";
@@ -25,6 +25,10 @@ import {
   useSavedPlaces,
   type SavedPlace,
 } from "../../../context/SavedPlacesContext";
+import {
+  parseBuildingName,
+  searchBuildings,
+} from "../../../lib/search/buildingSearch";
 
 type BuildingFeature = Feature<Geometry, GeoJsonProperties>;
 
@@ -118,25 +122,6 @@ export function SearchPanel({ cameraMove, cameraFitRoute, bottomSheetPosition, o
     [],
   );
 
-  const normalizeSearchText = (value: string) => value.trim().toLowerCase();
-
-  // splits buildingName (38) into buildingName and 38
-  const parseBuildingName = (rawName: string, rawRef?: string) => {
-    const normalizedName = rawName.replace(/\s+/g, " ").trim();
-    const trailingRefMatch = normalizedName.match(/\(([^()]+)\)\s*$/);
-
-    const parsedRef = trailingRefMatch?.[1]?.trim();
-    const displayName =
-      trailingRefMatch && trailingRefMatch.index !== undefined
-        ? normalizedName.slice(0, trailingRefMatch.index).trim()
-        : normalizedName;
-
-    return {
-      displayName: displayName || normalizedName,
-      buildingRef: rawRef?.trim() || parsedRef || undefined,
-    };
-  };
-
   const handleSearch = useCallback(
     (input: string) => {
       setMainSearchInput(input);
@@ -190,42 +175,11 @@ export function SearchPanel({ cameraMove, cameraFitRoute, bottomSheetPosition, o
     };
   }, []);
 
-  // Filter safely with plain string matching (no user-input RegExp).
-  const filteredData = useMemo(() => {
-    const query = normalizeSearchText(searchQuery);
-
-    const filtered = data.filter((item) => {
-      const rawName = String(item.properties?.name ?? "");
-      if (!rawName) return false;
-
-      const rawRef =
-        typeof item.properties?.ref === "string"
-          ? item.properties.ref
-          : undefined;
-
-      const { displayName, buildingRef } = parseBuildingName(rawName, rawRef);
-
-      if (query.length === 0) return true;
-
-      const normalizedDisplayName = normalizeSearchText(displayName);
-      const normalizedRawName = normalizeSearchText(rawName);
-      const normalizedRef = normalizeSearchText(buildingRef ?? "");
-
-      return (
-        normalizedDisplayName.includes(query) ||
-        normalizedRawName.includes(query) ||
-        (normalizedRef.length > 0 &&
-          (normalizedRef.includes(query) ||
-            `building ${normalizedRef}`.includes(query)))
-      );
-    });
-
-    return filtered.sort((a, b) => {
-      const nameA = String(a.properties?.name ?? "");
-      const nameB = String(b.properties?.name ?? "");
-      return nameA.localeCompare(nameB);
-    });
-  }, [data, searchQuery]);
+  // Plain string matching (no user-input RegExp); ranking lives in lib/search.
+  const filteredData = useMemo(
+    () => searchBuildings(data, searchQuery),
+    [data, searchQuery],
+  );
 
 
   const buildPlaceId = useCallback((name: string, coord: number[]) => {
@@ -253,15 +207,6 @@ export function SearchPanel({ cameraMove, cameraFitRoute, bottomSheetPosition, o
     },
     [],
   );
-
-  const stripBuildingNumber = useCallback((name: string): string => {
-    return name.replace(/\s*\(\d+\)\s*$/, "").trim();
-  }, []);
-
-  const extractBuildingRef = useCallback((name: string): string | undefined => {
-    const match = name.match(/\((\d+)\)\s*$/);
-    return match ? match[1] : undefined;
-  }, []);
 
   const placeFromFeature = useCallback(
     (feature: any): SavedPlace | null => {
@@ -465,7 +410,7 @@ export function SearchPanel({ cameraMove, cameraFitRoute, bottomSheetPosition, o
 
   const selectedBuildingName = useMemo(() => {
     const rawName = selectedBuilding?.properties?.name;
-    if (rawName) return stripBuildingNumber(rawName);
+    if (rawName) return parseBuildingName(rawName).displayName;
     if (!selectedBuilding) return "Unknown Building";
     const ring = getRingCoordinates(selectedBuilding.geometry as Geometry);
     if (ring && ring.length > 0) {
@@ -473,10 +418,11 @@ export function SearchPanel({ cameraMove, cameraFitRoute, bottomSheetPosition, o
       return `${center[1].toFixed(4)}, ${center[0].toFixed(4)}`;
     }
     return "Unknown Building";
-  }, [selectedBuilding, getRingCoordinates, middle, stripBuildingNumber]);
-  const selectedBuildingRef =
-    (selectedBuilding?.properties?.ref as string | undefined) ??
-    extractBuildingRef(selectedBuilding?.properties?.name ?? "");
+  }, [selectedBuilding, getRingCoordinates, middle]);
+  const selectedBuildingRef = parseBuildingName(
+    String(selectedBuilding?.properties?.name ?? ""),
+    typeof selectedBuilding?.properties?.ref === "string" ? selectedBuilding.properties.ref : undefined,
+  ).buildingRef;
   const rawBuildingType = selectedBuilding?.properties?.["university-function"] ??
     selectedBuilding?.properties?.amenity ??
     selectedBuilding?.properties?.building;
@@ -742,7 +688,7 @@ export function SearchPanel({ cameraMove, cameraFitRoute, bottomSheetPosition, o
           ListHeaderComponent={
             <View style={[styles.fixedHeader, dark && { backgroundColor: "#1C1F26" }]}>{renderMainSheetHeader()}</View>
           }
-          stickyHeaderIndices={[0]}
+          stickyHeaderIndices={Platform.OS === "ios" ? [0] : undefined}
         />
       </BottomSheet>
     </View>

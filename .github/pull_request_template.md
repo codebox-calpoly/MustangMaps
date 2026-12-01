@@ -11,12 +11,14 @@ List files changed/added/deleted
 Steps to verify locally
 
 ## Checklist
-- [ ] Code is neat, readable, and works
-- [ ] Comments are appropriate
-- [ ] The commit messages follows conventions
-- [ ] The developer name is specified
-- [ ] The summary is completed
-- [ ] Assign reviewers
+- [] Code is neat, readable, and works
+- [] Comments are appropriate
+- [] The commit messages follows conventions
+- [] The developer name is specified
+- [] The summary is completed
+- [] Tested on Android
+- [] Tested on IOS
+- [] Assign reviewers
 
 ## Screenshots / Demos
 (if UI or visible behavior)
