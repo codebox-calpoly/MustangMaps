@@ -5,7 +5,7 @@ import React, {
   useState,
   useRef,
 } from "react";
-import { Dimensions, Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
+import { Dimensions, Keyboard, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { TouchableOpacity } from "react-native-gesture-handler";
 import { Asset } from "expo-asset";
 import * as FileSystem from "expo-file-system/legacy";
@@ -688,7 +688,7 @@ export function SearchPanel({ cameraMove, cameraFitRoute, bottomSheetPosition, o
           ListHeaderComponent={
             <View style={[styles.fixedHeader, dark && { backgroundColor: "#1C1F26" }]}>{renderMainSheetHeader()}</View>
           }
-          stickyHeaderIndices={[0]}
+          stickyHeaderIndices={Platform.OS === "ios" ? [0] : undefined}
         />
       </BottomSheet>
     </View>

@@ -47,7 +47,6 @@ const ALIASES: Record<string, string[]> = {
   "vgs": ["112"],
   "vigi": ["112"],
   "vigis": ["112"],
-  "vg": ["112"],
   "nomo": ["100", "101", "102", "103", "104"],
   "north mountain": ["100", "101", "102", "103", "104"],
   "north mountain halls": ["100", "101", "102", "103", "104"],
