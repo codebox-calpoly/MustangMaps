@@ -114,6 +114,15 @@ function categorizeBuilding(properties?: GeoJsonProperties | null): Set<string> 
   return categories;
 }
 
+// One highlight layer per category. These filters never change, so MapLibre never has to rebuild
+// tiles when the user taps a chip. 
+const HIGHLIGHT_CATEGORIES = [
+  {key: "academic", filter: ["==", ["get", "filter_academic"], true] },
+  {key: "residential", filter: ["==", ["get", "filter_residential"], true] },
+  {key: "dining", filter: ["==", ["get", "filter_dining"], true] },
+  {key: "favorites", filter: ["==", ["get", "filter_favorite"], true] },
+] as const;
+
 export function BuildingLayer({
   buildingTypes,
   onBuildingPress,
@@ -204,51 +213,13 @@ export function BuildingLayer({
     } as FeatureCollection;
   }, [buildingData, favoriteMatchers]);
 
-  // When "All" is selected (no specific types), show every building at full
-  // opacity. When a specific category is active, dim buildings outside it.
-  const buildingFilter = useMemo(() => {
-    if (normalizedBuildingTypes.length === 0) return null;
-
-    const allChecks = {
-      academic: ["==", ["get", "filter_academic"], true] as const,
-      residential: ["==", ["get", "filter_residential"], true] as const,
-      dining: ["==", ["get", "filter_dining"], true] as const,
-      favorites: ["==", ["get", "filter_favorite"], true] as const,
-    };
-
-    const includesAll =
-      normalizedBuildingTypes.length === 0 ||
-      normalizedBuildingTypes.includes("all");
-
-    if (includesAll) {
-      return ["==", ["get", "filter_all"], true] as const;
-    }
-
-    const selectedTypes = normalizedBuildingTypes.filter(
-      (type): type is keyof typeof allChecks => type in allChecks,
-    );
-
-    const checks = selectedTypes.map((type) => allChecks[type]);
-
-    if (checks.length === 0) {
-      return ["==", 1, 1] as const;
-    }
-
-    return ["any", ...checks] as const;
+  // Active category chips. "All" or nothing selected means no highlight.
+  const activeCategories = useMemo(() => {
+    const set = new Set(normalizedBuildingTypes);
+    set.delete("all");
+    return set;
   }, [normalizedBuildingTypes]);
-
-  const buildingFillOpacity = useMemo(() => {
-    if (!buildingFilter) {
-      return 0.3;
-    }
-    
-    return ["case", buildingFilter, 0.7, 0.3] as const;
-  }, [buildingFilter]);
-
-  const buildingOutlineOpacity = useMemo(() => {
-    if (!buildingFilter) return 1;
-    return ["case", buildingFilter, 1, 0.35] as const;
-  }, [buildingFilter]);
+  const anyActive = activeCategories.size > 0;
 
   useEffect(() => {
     let cancelled = false;
@@ -384,23 +355,51 @@ export function BuildingLayer({
         return true;
       }}
     >
+      {/* Base: every building, always the same light fill */}
       <FillLayer
         id="buildings-fill"
-        style={{
-          fillColor: "#36a33a",
-          fillOpacity: buildingFillOpacity,
-          fillOpacityTransition: { duration: 200, delay: 0 },
-        }}
+        style={{ fillColor: "#36a33a", fillOpacity: 0.3 }}
       />
+
+      {/* Highlights: 0.3 base + 0.57 overlay ≈ 0.7, same as before */}
+      {HIGHLIGHT_CATEGORIES.map(({ key, filter }) => (
+        <FillLayer
+          key={`hl-fill-${key}`}
+          id={`buildings-fill-${key}`}
+          filter={filter as any}
+          style={{
+            fillColor: "#36a33a",
+            fillOpacity: activeCategories.has(key) ? 0.57 : 0,
+            fillOpacityTransition: { duration: 200, delay: 0 },
+          }}
+        />
+      ))}
+
+      {/* Base outline dims when any filter is on */}
       <LineLayer
         id="buildings-outline"
         style={{
           lineColor: dark ? "#86EFAC" : "#000000",
           lineWidth: 1.5,
-          lineOpacity: buildingOutlineOpacity,
+          lineOpacity: anyActive ? 0.35 : 1,
           lineOpacityTransition: { duration: 200, delay: 0 },
         }}
       />
+
+      {/* Full-strength outlines for matching buildings */}
+      {HIGHLIGHT_CATEGORIES.map(({ key, filter }) => (
+        <LineLayer
+          key={`hl-line-${key}`}
+          id={`buildings-outline-${key}`}
+          filter={filter as any}
+          style={{
+            lineColor: dark ? "#86EFAC" : "#000000",
+            lineWidth: 1.5,
+            lineOpacity: activeCategories.has(key) ? 1 : 0,
+            lineOpacityTransition: { duration: 200, delay: 0 },
+          }}
+        />
+      ))}
     </ShapeSource>
     <ShapeSource
       id="buildings-labels-source"
@@ -429,7 +428,7 @@ export function BuildingLayer({
           textHaloColor: dark ? "#000000" : "#FFFFFF",
           textHaloWidth: 1.25,
           textHaloBlur: 0.5,
-          textOpacity: buildingOutlineOpacity,
+          textOpacity: 1,
         }}
       />
     </ShapeSource>
