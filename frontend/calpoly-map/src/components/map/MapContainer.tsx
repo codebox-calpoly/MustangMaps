@@ -392,7 +392,7 @@ export function MapContainer({
     // consecutive calls to the same destination.
     camera.setCamera({
       centerCoordinate: safeLoc,
-      zoomLevel: 18,
+      zoomLevel: 16.5,
       animationDuration: 350 + (seq % 10),
     });
     setTimeout(() => {
@@ -884,7 +884,7 @@ export function MapContainer({
           ref={cameraRef}
           defaultSettings={{
             centerCoordinate: [-120.6596, 35.305],
-            zoomLevel: 15,
+            zoomLevel: 15.5,
           }}
         />
 
