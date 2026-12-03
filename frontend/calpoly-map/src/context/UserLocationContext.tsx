@@ -7,15 +7,16 @@ type locationContextType = {
     accuracy: number | null;
     heading: number | null;
     errorMsg: string | null;
+    isLocationReady: boolean;
     };
 
 const LocationContext = createContext<locationContextType | null>(null);
 
 export function LocationProvider({ children }: { children: React.ReactNode }) {
-    const { latitude, longitude, accuracy, heading, errorMsg } = UseLocation();
+    const { latitude, longitude, accuracy, heading, errorMsg, isLocationReady } = UseLocation();
 
     return (
-        <LocationContext.Provider value={{ latitude, longitude, accuracy, heading, errorMsg }}>
+        <LocationContext.Provider value={{ latitude, longitude, accuracy, heading, errorMsg, isLocationReady }}>
             {children}
         </LocationContext.Provider>
     );

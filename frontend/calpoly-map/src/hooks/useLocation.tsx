@@ -30,6 +30,8 @@ const UseLocation = () => {
   const [latitude, setLatitude] = useState<number | null>(null);
   const [accuracy, setAccuracy] = useState<number | null>(null);
   const [heading, setHeading] = useState<number | null>(null);
+  // True once a fresh location fix is accurate enough for startup positioning.
+  const [isLocationReady, setIsLocationReady] = useState(false);
 
   const subRef = useRef<Location.LocationSubscription | null>(null);
   const headingSubRef = useRef<Location.LocationSubscription | null>(null);
@@ -59,13 +61,13 @@ const UseLocation = () => {
 
         // 3) Get initial position fast: use cache and a quick Balanced fix
         //    in parallel so the user sees their dot as soon as possible.
-        const applyFix = (loc: Location.LocationObject) => {
+        const applyFix = (loc: Location.LocationObject, isFreshFix = false) => {
           if (!isMounted) return;
           const fixAccuracy = loc.coords.accuracy ?? null;
           if (fixAccuracy != null && fixAccuracy > CACHE_ACCURACY_THRESHOLD) return;
-          // Only apply if we don't already have a position (avoid overwriting
-          // a better fix that arrived first).
-          if (lastAcceptedRef.current) return;
+          // A current fix must replace any cached last-known position, even if
+          // the cache resolved first. The cache is only an early visual hint.
+          if (lastAcceptedRef.current && !isFreshFix) return;
           setLatitude(loc.coords.latitude);
           setLongitude(loc.coords.longitude);
           setAccuracy(fixAccuracy);
@@ -73,6 +75,9 @@ const UseLocation = () => {
             lat: loc.coords.latitude,
             lon: loc.coords.longitude,
           };
+          if (isFreshFix && (fixAccuracy == null || fixAccuracy <= CACHE_ACCURACY_THRESHOLD)) {
+            setIsLocationReady(true);
+          }
         };
 
         // Fire both in parallel — whichever resolves first wins.
@@ -81,7 +86,7 @@ const UseLocation = () => {
         );
         const quickFixPromise = Location.getCurrentPositionAsync({
           accuracy: Location.Accuracy.Balanced,
-        }).then(applyFix);
+        }).then((pos) => applyFix(pos, true));
 
         await Promise.allSettled([cachePromise, quickFixPromise]);
 
@@ -99,13 +104,21 @@ const UseLocation = () => {
 
             const readingAccuracy = loc.coords.accuracy ?? null;
 
-            // Discard inaccurate readings
-            if (readingAccuracy != null && readingAccuracy > ACCURACY_THRESHOLD) {
-              return;
-            }
-
             const newLat = loc.coords.latitude;
             const newLon = loc.coords.longitude;
+
+            // Allow one lower-confidence first fix so startup can still place
+            // an on-campus user; subsequent marker updates require good accuracy.
+            if (readingAccuracy != null && readingAccuracy > ACCURACY_THRESHOLD) {
+              if (
+                !hasFirstWatchFixRef.current &&
+                readingAccuracy <= CACHE_ACCURACY_THRESHOLD
+              ) {
+                hasFirstWatchFixRef.current = true;
+                applyFix(loc, true);
+              }
+              return;
+            }
 
             // Let the first accurate watch reading snap straight to the real
             // position (the cached lastKnown may be far off). After that,
@@ -117,7 +130,10 @@ const UseLocation = () => {
                 return;
               }
             }
-            hasFirstWatchFixRef.current = true;
+            if (!hasFirstWatchFixRef.current) {
+              hasFirstWatchFixRef.current = true;
+              setIsLocationReady(true);
+            }
 
             lastAcceptedRef.current = { lat: newLat, lon: newLon };
             setLatitude(newLat);
@@ -155,7 +171,7 @@ const UseLocation = () => {
     };
   }, []);
 
-  return { latitude, longitude, accuracy, heading, errorMsg };
+  return { latitude, longitude, accuracy, heading, errorMsg, isLocationReady };
 };
 
 export default UseLocation;

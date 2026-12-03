@@ -21,14 +21,22 @@ import {
   View,
 } from "react-native";
 
-// Cal Poly campus bbox (with a little margin). Pins outside this are rejected
-// to keep shared links from pointing somewhere unrelated to campus.
-const CAL_POLY_BBOX = {
+// Shared campus bounds for startup centering, routing, and shared pins.
+const CAL_POLY_BOUNDS = {
+  minLng: -120.670,
+  maxLng: -120.650,
   minLat: 35.295,
   maxLat: 35.315,
-  minLng: -120.680,
-  maxLng: -120.645,
 };
+
+function isWithinCalPolyBounds(lng: number, lat: number): boolean {
+  return (
+    lng >= CAL_POLY_BOUNDS.minLng &&
+    lng <= CAL_POLY_BOUNDS.maxLng &&
+    lat >= CAL_POLY_BOUNDS.minLat &&
+    lat <= CAL_POLY_BOUNDS.maxLat
+  );
+}
 
 interface ParsedShareLink {
   coord: [number, number];
@@ -47,8 +55,7 @@ function parseShareLink(rawUrl: string): ParsedShareLink | null {
   const lat = Number(params.get("lat"));
   const lng = Number(params.get("lng"));
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-  if (lat < CAL_POLY_BBOX.minLat || lat > CAL_POLY_BBOX.maxLat) return null;
-  if (lng < CAL_POLY_BBOX.minLng || lng > CAL_POLY_BBOX.maxLng) return null;
+  if (!isWithinCalPolyBounds(lng, lat)) return null;
   return { coord: [lng, lat], note: params.get("n") ?? "" };
 }
 import { SearchPanel } from "../features/search/SearchPanel";
@@ -113,6 +120,7 @@ export function MapContainer({
   } | null>(null);
 
   const [mapReady, setMapReady] = useState(false);
+  const initialCameraDecisionMadeRef = useRef(false);
   const mapReadyRef = useRef(false);
   useEffect(() => {
     mapReadyRef.current = mapReady;
@@ -155,7 +163,7 @@ export function MapContainer({
       ? "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
       : "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
 
-  const { latitude, longitude, accuracy } = useUserLocation();
+  const { latitude, longitude, accuracy, errorMsg, isLocationReady } = useUserLocation();
   const { favorites } = useSavedPlaces();
 
   const userLocation =
@@ -181,6 +189,28 @@ export function MapContainer({
     setUserLocation([longitude, latitude]);
     setLocationAccuracy(accuracy);
   }, [latitude, longitude, accuracy, setUserLocation, setLocationAccuracy]);
+
+  useEffect(() => {
+    const camera = cameraRef.current;
+    if (initialCameraDecisionMadeRef.current || !mapReady || !camera) return;
+
+    // Keep the default campus view if permission, services, or a usable fix is unavailable.
+    if (errorMsg) {
+      initialCameraDecisionMadeRef.current = true;
+      return;
+    }
+    if (!isLocationReady) return;
+
+    initialCameraDecisionMadeRef.current = true;
+    if (latitude == null || longitude == null || !isWithinCalPolyBounds(longitude, latitude)) return;
+
+    camera.setCamera({
+      centerCoordinate: [longitude, latitude],
+      zoomLevel: 15.5,
+      animationMode: "easeTo",
+      animationDuration: 700,
+    });
+  }, [errorMsg, isLocationReady, latitude, longitude, mapReady]);
 
   const isValidCoordinate = useCallback(
     (coord?: number[] | null): coord is [number, number] => {
@@ -573,22 +603,12 @@ export function MapContainer({
     [classroomFinderVisible, featureCenter, handleCameraMove, onBuildingPress, selectBuilding, trackingMode],
   );
 
-  const CAL_POLY_BOUNDS = {
-    minLng: -120.670,
-    maxLng: -120.650,
-    minLat: 35.295,
-    maxLat: 35.315,
-  };
-
   const handleNavigate = useCallback(
     (feature: Feature<Geometry, GeoJsonProperties>) => {
       if (userLocation && isValidCoordinate(userLocation)) {
         const [lng, lat] = userLocation;
         const inBounds =
-          lng >= CAL_POLY_BOUNDS.minLng &&
-          lng <= CAL_POLY_BOUNDS.maxLng &&
-          lat >= CAL_POLY_BOUNDS.minLat &&
-          lat <= CAL_POLY_BOUNDS.maxLat;
+          isWithinCalPolyBounds(lng, lat);
         if (!inBounds) {
           Alert.alert(
             "Outside Campus",
