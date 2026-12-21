@@ -8,6 +8,7 @@ import {
   type LayoutChangeEvent,
 } from "react-native";
 import { useMapContext } from "../../../context/MapContext";
+import { Ionicons } from "@expo/vector-icons";
 
 export type MapMode = "buildings" | "amenities";
 
@@ -113,9 +114,11 @@ export function MapFilters({
               pressed && styles.themeButtonPressed,
             ]}
           >
-            <Text style={[styles.themeIcon, dark && styles.themeIconDark]}>
-              {dark ? "☀" : "☾"}
-            </Text>
+            <Ionicons
+                name={dark ? "sunny" : "moon"}
+                size={20}
+                color={dark ? "#D1D5DB" : "#374151"}
+              />
           </Pressable>
         </View>
 
