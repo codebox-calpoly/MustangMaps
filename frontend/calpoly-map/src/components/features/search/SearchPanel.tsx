@@ -29,6 +29,7 @@ import {
   parseBuildingName,
   searchBuildings,
 } from "../../../lib/search/buildingSearch";
+import { Ionicons } from "@expo/vector-icons";
 
 type BuildingFeature = Feature<Geometry, GeoJsonProperties>;
 
@@ -378,9 +379,11 @@ export function SearchPanel({ cameraMove, cameraFitRoute, bottomSheetPosition, o
           </View>
           <View style={styles.itemActions}>
             <Pressable onPress={() => toggleFavorite(place)} style={styles.iconButton}>
-              <Text style={[styles.heartIcon, isFavorite(place.id) && styles.heartIconActive]}>
-                {isFavorite(place.id) ? "♥" : "♡"}
-              </Text>
+              <Ionicons
+                name={isFavorite(place.id) ? "heart" : "heart-outline"}
+                size={25}
+                color={isFavorite(place.id) ? "#EF4444" : "#9CA3AF"}
+              />
             </Pressable>
           </View>
         </Pressable>
