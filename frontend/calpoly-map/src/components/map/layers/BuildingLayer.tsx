@@ -61,6 +61,7 @@ const ACADEMIC_AMENITIES = new Set([
   "architecture",
   "business",
   "library",
+  "computer_science",
 ]);
 
 const RESIDENTIAL_BUILDING_TYPES = new Set([
@@ -90,9 +91,8 @@ function categorizeBuilding(properties?: GeoJsonProperties | null): Set<string> 
   const amenityType = normalizeValue(properties?.amenity);
   const universityFunction = normalizeValue(properties?.["university-function"]);
 
+  // Not building=university: nearly every campus building has it (dining, gyms, police...).
   if (
-    buildingType === "university" ||
-    buildingType === "school" ||
     universityFunction === "academic_school_or_college" ||
     ACADEMIC_AMENITIES.has(amenityType)
   ) {

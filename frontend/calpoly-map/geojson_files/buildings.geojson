@@ -856,6 +856,7 @@
         "addr:city": "San Luis Obispo",
         "addr:postcode": "93407",
         "addr:street": "Grand",
+        "amenity": "academic",
         "building": "university",
         "name": "Kinesiology",
         "ref": "43A"
@@ -1942,7 +1943,7 @@
         "building": "university",
         "name": "Transportation Services",
         "ref": "71",
-        "amenity": "academic"
+        "amenity": "maintenance"
       },
       "geometry": {
         "type": "Polygon",
@@ -1999,7 +2000,7 @@
         "building": "university",
         "name": "Facility Services/Receiving Warehouse",
         "ref": "70",
-        "amenity": "academic"
+        "amenity": "maintenance"
       },
       "geometry": {
         "type": "Polygon",
@@ -12151,7 +12152,7 @@
         "name": "Davidson Music Center",
         "official_name": "H. P. Davidson Music Center",
         "ref": "45",
-        "amenity": "performing_arts"
+        "amenity": "academic"
       },
       "geometry": {
         "type": "Polygon",
@@ -13602,7 +13603,7 @@
         "building": "university",
         "name": "Transportation Services",
         "ref": "71",
-        "amenity": "academic"
+        "amenity": "maintenance"
       },
       "geometry": {
         "type": "Polygon",
@@ -13702,7 +13703,7 @@
         "building": "university",
         "name": "Facility Services/Receiving Warehouse",
         "ref": "70",
-        "amenity": "academic"
+        "amenity": "maintenance"
       },
       "geometry": {
         "type": "Polygon",
@@ -13791,7 +13792,7 @@
         "building": "university",
         "name": "Housing Warehouse/Risk Management",
         "ref": "80",
-        "amenity": "academic"
+        "amenity": "maintenance"
       },
       "geometry": {
         "type": "Polygon",
@@ -17344,7 +17345,7 @@
         "building": "university",
         "name": "Cal Poly University Store",
         "ref": "65",
-        "amenity": "academic"
+        "amenity": "student_services"
       },
       "geometry": {
         "type": "Polygon",
@@ -18212,7 +18213,7 @@
         "building": "university",
         "name": "31 Housing and Residential Life",
         "ref": "31",
-        "amenity": "academic"
+        "amenity": "administrative"
       },
       "geometry": {
         "type": "Polygon",
@@ -24894,7 +24895,7 @@
         "name": "Davidson Music Center",
         "official_name": "H. P. Davidson Music Center",
         "ref": "45",
-        "amenity": "performing_arts"
+        "amenity": "academic"
       },
       "geometry": {
         "type": "Polygon",
@@ -28837,7 +28838,7 @@
         "@id": "way/992526574",
         "building": "university",
         "name": "Scout Coffee",
-        "amenity": "academic"
+        "amenity": "cafe"
       },
       "geometry": {
         "type": "Polygon",
@@ -30139,6 +30140,7 @@
         "addr:full": "631 North Santa Rosa Street",
         "addr:housenumber": "631",
         "addr:street": "North Santa Rosa Street",
+        "amenity": "academic",
         "building": "university",
         "name": "Crop Science Building",
         "ref": "17"
@@ -32255,6 +32257,7 @@
       "type": "Feature",
       "properties": {
         "@id": "way/1115832131",
+        "amenity": "academic",
         "building": "university",
         "name": "E&J Gallo Building"
       },
@@ -32295,6 +32298,7 @@
         "addr:street": "Mount Bishop Road",
         "building": "university",
         "check_date": "2025-10-22",
+        "amenity": "academic",
         "craft": "winery",
         "name": "Lohr Family Winery"
       },
